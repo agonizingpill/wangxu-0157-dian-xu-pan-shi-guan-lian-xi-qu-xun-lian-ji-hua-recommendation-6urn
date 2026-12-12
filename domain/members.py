@@ -103,6 +103,8 @@ def revise(conn,body,role):
         raise BusinessError('Grades must be ascending integers',400,code='input')
     validate(conn,{**row,'min_grade':low,'max_grade':high})
     conn.execute('UPDATE members SET min_grade=?,max_grade=?,revision=revision+1 WHERE record_id=?',(low,high,row['record_id']))
+    from domain import pairing
+    pairing.dissolve_goal_incompatible_pairs(conn, row['record_id'], low, high, row['revision'] + 1)
     return get(conn,row['record_id'])
 
 def check(conn,body,role):

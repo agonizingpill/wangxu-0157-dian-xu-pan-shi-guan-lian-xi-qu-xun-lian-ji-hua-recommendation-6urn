@@ -91,7 +91,7 @@ def create(conn, body, role):
 
 
 from collections import Counter
-from domain import members,routes,practice
+from domain import members,routes,practice,pairing
 
 def validate(conn,value):
     members.get(conn,value['member_id'])
@@ -101,6 +101,20 @@ def validate(conn,value):
 def recommend(conn,body,role):
     plan=get(conn,body.get('record_id'))
     member=members.get(conn,plan['member_id'])
+    pair_teaching=pairing.active_teaching(conn,member['record_id'],plan['day'])
+    if pair_teaching is not None:
+        candidate={
+            'route': pair_teaching['route'],
+            'move': pair_teaching['move'],
+            'grade': pair_teaching['grade'],
+            'zone_revision': pair_teaching['zone_revision'],
+        }
+        return {
+            'member_revision': member['revision'],
+            'candidates': [candidate],
+            'unfilled': max(0, plan['limit_count'] - 1),
+            'pair_teaching': pair_teaching,
+        }
     history=practice.recent(conn,{'member_id':member['record_id'],'day':plan['day']},role)['completed']
     previous={row['route_id'] for row in history}
     repetition=Counter(row['move'] for row in history)
